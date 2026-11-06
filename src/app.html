@@ -1,0 +1,487 @@
+<title>のみログ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column like a 伝票 (izakaya order slip) — status summary on top, quick-order buttons, then the slip of drinks. */
+:root {
+  --bg: #f3efe6;          /* 和紙 */
+  --surface: #fffdf8;
+  --ink: #1f2433;          /* 墨藍 */
+  --muted: #6b6a73;
+  --line: #ddd5c4;
+  --accent: #c9452c;       /* 提灯の朱 */
+  --accent-ink: #ffffff;
+  --amber: #d89a1e;        /* ビール */
+  --ok: #3f7d4f;
+  --warn: #b7791f;
+  --bad: #b8322a;
+  --font-display: "Dela Gothic One", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161e; --surface: #1d2030; --ink: #ece6d8; --muted: #9a98a3; --line: #2f3346;
+    --accent: #e8664a; --accent-ink: #1a0d08; --amber: #f0b847; --ok: #6dbb7f; --warn: #e3a948; --bad: #ef6b5f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161e; --surface: #1d2030; --ink: #ece6d8; --muted: #9a98a3; --line: #2f3346;
+  --accent: #e8664a; --accent-ink: #1a0d08; --amber: #f0b847; --ok: #6dbb7f; --warn: #e3a948; --bad: #ef6b5f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+.wrap { max-width: 560px; margin: 0 auto; display: grid; gap: 20px; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px 4px; }
+.brand { font-family: var(--font-display); font-size: 26px; letter-spacing: .02em; margin: 0; display: flex; align-items: center; gap: 10px; }
+.lantern { width: 22px; height: 30px; border-radius: 45%; background: var(--accent); position: relative; flex: none; }
+.lantern::before, .lantern::after { content: ""; position: absolute; left: 4px; right: 4px; height: 3px; background: var(--ink); border-radius: 2px; }
+.lantern::before { top: -2px; } .lantern::after { bottom: -2px; }
+nav.tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+nav.tabs button { border: 0; background: transparent; color: var(--muted); font: 500 13px var(--font-body); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+button { font-family: var(--font-body); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h2 { font-family: var(--font-display); font-weight: 400; font-size: 18px; margin: 0; text-wrap: balance; }
+.label { font-size: 11px; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* party head */
+.party-head { display: grid; gap: 6px; }
+.party-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.party-title input { font: 400 22px var(--font-display); color: var(--ink); background: transparent; border: 0; border-bottom: 1px dashed var(--line); padding: 2px 0; min-width: 0; flex: 1 1 200px; }
+.meta { color: var(--muted); font-size: 13px; }
+.sample-note { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: color-mix(in srgb, var(--amber) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line)); padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+
+/* summary */
+.summary { background: var(--ink); color: var(--bg); border-radius: 16px; padding: 18px; display: grid; gap: 14px; }
+.summary .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stat { display: grid; gap: 2px; min-width: 0; }
+.stat .v { font-family: var(--font-num); font-size: 26px; font-weight: 700; line-height: 1.1; }
+.stat .v small { font-size: 12px; font-weight: 500; opacity: .7; margin-left: 2px; }
+.stat .k { font-size: 11px; opacity: .7; letter-spacing: .06em; }
+.meter { height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--bg) 18%, transparent); overflow: hidden; position: relative; }
+.meter span { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--ok), var(--warn) 55%, var(--bad)); background-size: 100% 100%; border-radius: 99px; transition: width .3s; }
+.meter-legend { display: flex; justify-content: space-between; font-size: 11px; opacity: .65; font-family: var(--font-num); }
+.status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: 12px; background: var(--chip-bg); color: var(--chip-fg); }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.ok { --chip-bg: color-mix(in srgb, var(--ok) 25%, var(--ink)); --chip-fg: color-mix(in srgb, var(--ok) 60%, var(--bg)); }
+.chip.warn { --chip-bg: color-mix(in srgb, var(--warn) 28%, var(--ink)); --chip-fg: color-mix(in srgb, var(--warn) 65%, var(--bg)); }
+.chip.bad { --chip-bg: color-mix(in srgb, var(--bad) 30%, var(--ink)); --chip-fg: color-mix(in srgb, var(--bad) 55%, var(--bg)); }
+.hint { background: color-mix(in srgb, var(--bg) 10%, transparent); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+
+/* order buttons */
+.menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.drink-btn { text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; transition: transform .08s, border-color .15s; }
+.drink-btn:hover { border-color: var(--accent); }
+.drink-btn:active { transform: scale(.97); }
+.drink-btn .n { font-weight: 700; font-size: 14px; }
+.drink-btn .s { font-family: var(--font-num); font-size: 11px; color: var(--muted); }
+.drink-btn.water { background: color-mix(in srgb, #3a8fc4 10%, var(--surface)); }
+.drink-btn.custom { border-style: dashed; color: var(--muted); place-content: center; text-align: center; }
+.section { display: grid; gap: 10px; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+
+/* custom form */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.fields { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+.fields label, .panel label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+input, select { font: 15px var(--font-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; min-width: 0; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 14px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--bad); }
+.btn.small { padding: 4px 10px; font-size: 12px; }
+.linkish { background: none; border: 0; color: var(--accent); font-weight: 700; cursor: pointer; padding: 0; font-size: 13px; }
+
+/* slip */
+.slip { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.slip ol { list-style: none; margin: 0; padding: 0; }
+.slip li { display: grid; grid-template-columns: 26px 46px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-top: 1px dashed var(--line); }
+.slip li:first-child { border-top: 0; }
+.slip .idx { font-family: var(--font-num); color: var(--muted); font-size: 12px; text-align: right; }
+.slip .time { font-family: var(--font-num); font-size: 12px; color: var(--muted); }
+.slip .name { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.slip .name small { display: block; color: var(--muted); font-family: var(--font-num); font-size: 11px; font-weight: 400; }
+.slip .g { font-family: var(--font-num); font-size: 13px; text-align: right; }
+.slip .del { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 4px; }
+.slip .del:hover { color: var(--bad); }
+.slip li.is-water .name { color: #3a8fc4; }
+.empty { padding: 22px 14px; text-align: center; color: var(--muted); font-size: 14px; }
+
+/* history */
+.hist { display: grid; gap: 8px; }
+.hist-item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.hist-item .t { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.hist-item .d { color: var(--muted); font-size: 12px; font-family: var(--font-num); }
+.hist-item .g { font-family: var(--font-num); font-weight: 700; text-align: right; }
+.hist-item .ops { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding: 12px 12px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+.bar { flex: 1 0 28px; display: grid; justify-items: center; gap: 4px; align-self: stretch; grid-template-rows: 1fr auto auto; }
+.bar i { width: 100%; max-width: 32px; background: var(--amber); border-radius: 4px 4px 0 0; align-self: end; display: block; }
+.bar b { font: 500 10px var(--font-num); color: var(--ink); }
+.bar span { font: 10px var(--font-num); color: var(--muted); padding-bottom: 6px; }
+.note { font-size: 12px; color: var(--muted); line-height: 1.7; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 99px; font-size: 13px; display: flex; gap: 12px; align-items: center; z-index: 20; max-width: calc(100% - 32px); white-space: nowrap; }
+.toast button { background: none; border: 0; color: var(--amber); font-weight: 700; cursor: pointer; }
+@media (max-width: 420px) {
+  .stat .v { font-size: 22px; }
+  .fields { grid-template-columns: 1fr 1fr; }
+  .fields label:first-child { grid-column: 1 / -1; }
+  .slip li { grid-template-columns: 40px 1fr auto auto; }
+  .slip .idx { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1 class="brand"><span class="lantern" aria-hidden="true"></span>のみログ</h1>
+    <nav class="tabs" role="tablist">
+      <button id="tab-now" role="tab" aria-selected="true" data-view="now">今夜</button>
+      <button id="tab-hist" role="tab" aria-selected="false" data-view="hist">履歴</button>
+      <button id="tab-set" role="tab" aria-selected="false" data-view="set">設定</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+  const KEY = "nomilog.v1";
+  const ETHANOL = 0.8; // g/ml
+  const PRESETS = [
+    { name: "生ビール(中)", ml: 350, abv: 5 },
+    { name: "ビール(大)", ml: 700, abv: 5 },
+    { name: "ハイボール", ml: 350, abv: 7 },
+    { name: "レモンサワー", ml: 350, abv: 5 },
+    { name: "日本酒 1合", ml: 180, abv: 15 },
+    { name: "焼酎ロック", ml: 100, abv: 25 },
+    { name: "ワイン グラス", ml: 120, abv: 12 },
+    { name: "梅酒ロック", ml: 90, abv: 12 },
+    { name: "カクテル", ml: 300, abv: 5 },
+    { name: "水・ソフドリ", ml: 300, abv: 0, water: true },
+  ];
+
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const grams = d => d.ml * d.abv / 100 * ETHANOL;
+  const fmt1 = n => (Math.round(n * 10) / 10).toFixed(1);
+  const hm = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  const ymd = ts => { const d = new Date(ts); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function sampleState() {
+    const now = Date.now();
+    const start = now - 95 * 60000;
+    const at = m => start + m * 60000;
+    const past = new Date(); past.setDate(past.getDate() - 6); past.setHours(19, 0, 0, 0);
+    const p = past.getTime(); const pat = m => p + m * 60000;
+    return {
+      activeId: "sample-now",
+      settings: { weight: 60, sex: "m" },
+      parties: [
+        { id: "sample-now", name: "部署の忘年会(サンプル)", start, ended: null, sample: true, drinks: [
+          { id: uid(), t: at(0), name: "生ビール(中)", ml: 350, abv: 5 },
+          { id: uid(), t: at(25), name: "生ビール(中)", ml: 350, abv: 5 },
+          { id: uid(), t: at(48), name: "水・ソフドリ", ml: 300, abv: 0 },
+          { id: uid(), t: at(62), name: "ハイボール", ml: 350, abv: 7 },
+          { id: uid(), t: at(88), name: "日本酒 1合", ml: 180, abv: 15 },
+        ]},
+        { id: "sample-past", name: "大学の同期と(サンプル)", start: p, ended: pat(180), sample: true, drinks: [
+          { id: uid(), t: pat(0), name: "生ビール(中)", ml: 350, abv: 5 },
+          { id: uid(), t: pat(40), name: "レモンサワー", ml: 350, abv: 5 },
+          { id: uid(), t: pat(80), name: "レモンサワー", ml: 350, abv: 5 },
+          { id: uid(), t: pat(120), name: "水・ソフドリ", ml: 300, abv: 0 },
+        ]},
+      ],
+    };
+  }
+
+  let state;
+  try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
+  if (!state || !Array.isArray(state.parties)) state = sampleState();
+  state.settings = Object.assign({ weight: 60, sex: "m" }, state.settings || {});
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+  let view = "now";
+  let showCustom = false;
+  let confirmId = null;
+  let viewingId = null;
+
+  const active = () => state.parties.find(p => p.id === state.activeId && !p.ended) || null;
+
+  function stats(p, at = Date.now()) {
+    const alc = p.drinks.filter(d => d.abv > 0);
+    const g = alc.reduce((s, d) => s + grams(d), 0);
+    const end = p.ended || at;
+    const firstT = p.drinks.length ? Math.min(...p.drinks.map(d => d.t)) : p.start;
+    const hours = Math.max(0, (end - firstT) / 3600000);
+    const { weight, sex } = state.settings;
+    const r = sex === "f" ? 0.55 : 0.68;
+    const burnPerH = 0.1 * weight; // g/h
+    const remaining = Math.max(0, g - burnPerH * hours);
+    const bac = weight > 0 ? remaining / (weight * 1000 * r) * 100 : 0; // %
+    const soberH = burnPerH > 0 ? remaining / burnPerH : 0;
+    let streak = 0;
+    for (let i = p.drinks.length - 1; i >= 0; i--) { if (p.drinks[i].abv > 0) streak++; else break; }
+    return { count: alc.length, water: p.drinks.length - alc.length, g, units: g / 10, hours, bac, soberH, streak };
+  }
+
+  function level(g) {
+    if (g < 20) return { cls: "ok", text: "適量の範囲" };
+    if (g < 40) return { cls: "warn", text: "ほろ酔いゾーン" };
+    if (g < 60) return { cls: "warn", text: "そろそろ控えめに" };
+    return { cls: "bad", text: "飲みすぎ注意" };
+  }
+
+  function sorted(p) { return [...p.drinks].sort((a, b) => a.t - b.t); }
+
+  // ---------- render ----------
+  const $view = document.getElementById("view");
+
+  function render() {
+    document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.view === view)));
+    if (view === "now") renderNow();
+    else if (view === "hist") renderHist();
+    else renderSettings();
+  }
+
+  function summaryHTML(p, live) {
+    const s = stats(p);
+    const lv = level(s.g);
+    const pct = Math.min(100, s.g / 80 * 100);
+    const soberText = s.soberH > 0 ? `あと約${Math.floor(s.soberH)}時間${Math.round((s.soberH % 1) * 60)}分で分解` : "分解済みの見込み";
+    let hint = "";
+    if (live && s.streak >= 3) hint = `お酒が${s.streak}杯続いています。チェイサーに水を1杯どうぞ。`;
+    else if (live && s.hours > 0.5 && s.g / s.hours > 25) hint = "ペースが速めです(1時間あたり純アルコール25g超)。";
+    return `
+      <section class="summary" aria-label="集計">
+        <div class="row">
+          <div class="stat"><span class="k">杯数</span><span class="v">${s.count}<small>杯</small></span></div>
+          <div class="stat"><span class="k">純アルコール</span><span class="v">${fmt1(s.g)}<small>g</small></span></div>
+          <div class="stat"><span class="k">ドリンク</span><span class="v">${fmt1(s.units)}<small>単位</small></span></div>
+        </div>
+        <div style="display:grid;gap:4px">
+          <div class="meter" role="img" aria-label="純アルコール ${fmt1(s.g)}g / 目安 80g"><span style="width:${pct}%"></span></div>
+          <div class="meter-legend"><span>0g</span><span>20g 適量</span><span>40g</span><span>60g</span><span>80g</span></div>
+        </div>
+        <div class="status">
+          <span class="chip ${lv.cls}">${lv.text}</span>
+          ${live ? `<span>推定血中濃度 <b class="num">${s.bac.toFixed(3)}%</b> ・ ${soberText}</span>` : `<span>水 ${s.water}杯 ・ <span class="num">${fmt1(s.hours)}h</span></span>`}
+        </div>
+        ${hint ? `<div class="hint">${hint}</div>` : ""}
+      </section>`;
+  }
+
+  function slipHTML(p, editable) {
+    const ds = sorted(p);
+    if (!ds.length) return `<div class="slip"><div class="empty">まだ何も飲んでいません。上のメニューから1杯目を追加しましょう。</div></div>`;
+    let n = 0;
+    return `<div class="slip"><ol>${ds.map(d => {
+      const water = d.abv === 0; if (!water) n++;
+      return `<li class="${water ? "is-water" : ""}">
+        <span class="idx">${water ? "" : n}</span>
+        <span class="time">${hm(d.t)}</span>
+        <span class="name">${esc(d.name)}<small>${d.ml}ml・${d.abv}%</small></span>
+        <span class="g">${water ? "—" : fmt1(grams(d)) + "g"}</span>
+        ${editable ? `<button class="del" data-del="${d.id}" aria-label="${esc(d.name)} を削除">×</button>` : "<span></span>"}
+      </li>`; }).join("")}</ol></div>`;
+  }
+
+  function renderNow() {
+    const p = active();
+    if (!p) {
+      const last = state.parties.filter(x => x.ended).sort((a, b) => b.start - a.start)[0];
+      $view.innerHTML = `
+        <div class="wrap" style="gap:16px">
+          <div class="panel">
+            <h2>飲み会をはじめる</h2>
+            <label for="new-name">名前</label>
+            <input id="new-name" placeholder="例: 金曜の歓迎会" maxlength="40">
+            <div class="actions"><button class="btn primary" id="start">乾杯して開始</button></div>
+          </div>
+          ${last ? `<div class="section"><div class="section-head"><span class="label">前回</span><span class="meta">${ymd(last.start)}</span></div>${summaryHTML(last, false)}</div>` : ""}
+        </div>`;
+      document.getElementById("start").onclick = () => {
+        const name = document.getElementById("new-name").value.trim() || `${ymd(Date.now())}の飲み会`;
+        const np = { id: uid(), name, start: Date.now(), ended: null, drinks: [] };
+        state.parties.push(np); state.activeId = np.id; save(); render();
+      };
+      return;
+    }
+    const ds = sorted(p);
+    $view.innerHTML = `
+      <div class="wrap" style="gap:20px">
+        ${p.sample ? `<div class="sample-note"><span>これはサンプルデータです。自分の記録を始めるときは消してください。</span><button class="btn small" id="clear-sample">サンプルを消す</button></div>` : ""}
+        <div class="party-head">
+          <div class="party-title"><input id="party-name" value="${esc(p.name)}" aria-label="飲み会の名前" maxlength="40"></div>
+          <div class="meta"><span class="num">${ymd(p.start)} ${hm(p.start)}</span> 開始 ・ 経過 <span class="num">${Math.floor((Date.now() - p.start) / 3600000)}h${String(Math.floor((Date.now() - p.start) / 60000) % 60).padStart(2, "0")}m</span></div>
+        </div>
+        ${summaryHTML(p, true)}
+        <section class="section">
+          <div class="section-head"><h2>注文する</h2><span class="meta">タップで1杯追加</span></div>
+          <div class="menu">
+            ${PRESETS.map((d, i) => `<button class="drink-btn ${d.water ? "water" : ""}" data-preset="${i}"><span class="n">${d.name}</span><span class="s">${d.ml}ml・${d.abv}%</span></button>`).join("")}
+            <button class="drink-btn custom" id="toggle-custom">＋ その他</button>
+          </div>
+          ${showCustom ? `
+          <form class="panel" id="custom-form">
+            <div class="fields">
+              <label for="c-name">お酒の名前<input id="c-name" required maxlength="30" placeholder="例: 芋焼酎お湯割り"></label>
+              <label for="c-ml">量 (ml)<input id="c-ml" type="number" min="1" max="2000" value="200" required inputmode="numeric"></label>
+              <label for="c-abv">度数 (%)<input id="c-abv" type="number" min="0" max="96" step="0.5" value="10" required inputmode="decimal"></label>
+            </div>
+            <div class="actions"><button type="button" class="btn" id="cancel-custom">閉じる</button><button class="btn primary">追加</button></div>
+          </form>` : ""}
+        </section>
+        <section class="section">
+          <div class="section-head"><h2>伝票</h2><span class="meta">${ds.length}件</span></div>
+          ${slipHTML(p, true)}
+        </section>
+        <div class="actions">
+          ${confirmId === "end" ? `<span class="meta" style="align-self:center">お会計にしますか?</span><button class="btn" id="end-no">まだ飲む</button><button class="btn primary" id="end-yes">お会計(終了)</button>` : `<button class="btn" id="end">飲み会を終了</button>`}
+        </div>
+        <p class="note">純アルコール量 = 量(ml) × 度数 × 0.8。厚生労働省の目安では1日平均20g程度が「節度ある適度な飲酒」です。推定血中濃度と分解時間はウィドマーク式による体重${state.settings.weight}kgでの概算で、個人差が大きいため運転などの判断には使えません。</p>
+      </div>`;
+
+    document.getElementById("party-name").onchange = e => { p.name = e.target.value.trim() || p.name; save(); };
+    $view.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => addDrink(p, PRESETS[+b.dataset.preset]));
+    document.getElementById("toggle-custom").onclick = () => { showCustom = !showCustom; render(); if (showCustom) document.getElementById("c-name").focus(); };
+    const cf = document.getElementById("custom-form");
+    if (cf) {
+      cf.onsubmit = e => {
+        e.preventDefault();
+        const name = document.getElementById("c-name").value.trim();
+        const ml = +document.getElementById("c-ml").value, abv = +document.getElementById("c-abv").value;
+        if (!name || !(ml > 0) || !(abv >= 0)) return;
+        showCustom = false; addDrink(p, { name, ml, abv });
+      };
+      document.getElementById("cancel-custom").onclick = () => { showCustom = false; render(); };
+    }
+    bindDeletes(p);
+    const cs = document.getElementById("clear-sample");
+    if (cs) cs.onclick = () => { state.parties = state.parties.filter(x => !x.sample); state.activeId = null; save(); render(); };
+    const end = document.getElementById("end");
+    if (end) end.onclick = () => { confirmId = "end"; render(); };
+    const ey = document.getElementById("end-yes");
+    if (ey) {
+      ey.onclick = () => { p.ended = Date.now(); state.activeId = null; confirmId = null; save(); view = "hist"; viewingId = p.id; render(); toast("おつかれさまでした。履歴に保存しました"); };
+      document.getElementById("end-no").onclick = () => { confirmId = null; render(); };
+    }
+  }
+
+  function bindDeletes(p) {
+    $view.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+      const i = p.drinks.findIndex(d => d.id === b.dataset.del);
+      if (i < 0) return;
+      const [removed] = p.drinks.splice(i, 1); save(); render();
+      toast(`${removed.name} を削除しました`, () => { p.drinks.push(removed); save(); render(); });
+    });
+  }
+
+  function addDrink(p, d) {
+    const entry = { id: uid(), t: Date.now(), name: d.name, ml: d.ml, abv: d.abv };
+    p.drinks.push(entry); save(); render();
+    toast(`${d.name} を追加`, () => { p.drinks = p.drinks.filter(x => x.id !== entry.id); save(); render(); });
+  }
+
+  function renderHist() {
+    const list = state.parties.filter(x => x.ended).sort((a, b) => b.start - a.start);
+    const viewing = viewingId && list.find(x => x.id === viewingId);
+    if (viewing) {
+      $view.innerHTML = `
+        <div class="wrap" style="gap:16px">
+          <button class="linkish" id="back" style="justify-self:start">← 履歴一覧</button>
+          <div class="party-head"><h2 style="font-size:22px">${esc(viewing.name)}</h2>
+          <div class="meta num">${ymd(viewing.start)} ${hm(viewing.start)}–${hm(viewing.ended)}</div></div>
+          ${summaryHTML(viewing, false)}
+          ${slipHTML(viewing, false)}
+        </div>`;
+      document.getElementById("back").onclick = () => { viewingId = null; render(); };
+      return;
+    }
+    const recent = list.slice(0, 10).reverse();
+    const maxG = Math.max(40, ...recent.map(x => stats(x).g));
+    $view.innerHTML = `
+      <div class="wrap" style="gap:16px">
+        <div class="section-head"><h2>これまでの飲み会</h2><span class="meta">${list.length}回</span></div>
+        ${recent.length ? `
+          <div class="section"><span class="label">直近${recent.length}回の純アルコール量 (g)</span>
+          <div class="bars">${recent.map(x => { const g = stats(x).g; return `<div class="bar"><i style="height:${Math.max(2, g / maxG * 100)}%;${g >= 40 ? "background:var(--accent)" : ""}"></i><b>${Math.round(g)}</b><span>${new Date(x.start).getMonth() + 1}/${new Date(x.start).getDate()}</span></div>`; }).join("")}</div></div>` : ""}
+        <div class="hist">
+          ${list.length ? list.map(x => { const s = stats(x); const lv = level(s.g); return `
+            <div class="hist-item">
+              <span class="t">${esc(x.name)}</span><span class="g">${fmt1(s.g)}g</span>
+              <span class="d">${ymd(x.start)} ・ ${s.count}杯 ・ 水${s.water}杯</span><span class="chip ${lv.cls}" style="--chip-bg:transparent;--chip-fg:var(--${lv.cls === "ok" ? "ok" : lv.cls === "warn" ? "warn" : "bad"})">${lv.text}</span>
+              <div class="ops">
+                <button class="btn small" data-open="${x.id}">伝票を見る</button>
+                ${confirmId === x.id ? `<span class="meta">削除しますか?</span><button class="btn small danger" data-rm="${x.id}">削除する</button><button class="btn small" data-cancel>やめる</button>` : `<button class="btn small" data-ask="${x.id}">削除</button>`}
+              </div>
+            </div>`; }).join("") : `<div class="panel empty">終了した飲み会がここに並びます。</div>`}
+        </div>
+      </div>`;
+    $view.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { viewingId = b.dataset.open; render(); });
+    $view.querySelectorAll("[data-ask]").forEach(b => b.onclick = () => { confirmId = b.dataset.ask; render(); });
+    $view.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => { confirmId = null; render(); });
+    $view.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { state.parties = state.parties.filter(x => x.id !== b.dataset.rm); confirmId = null; save(); render(); toast("削除しました"); });
+  }
+
+  function renderSettings() {
+    const { weight, sex } = state.settings;
+    $view.innerHTML = `
+      <div class="wrap" style="gap:16px">
+        <form class="panel" id="set-form">
+          <h2>体のデータ</h2>
+          <p class="note" style="margin:0">推定血中アルコール濃度と分解時間の計算に使います。データはこの端末のブラウザにだけ保存されます。</p>
+          <div class="fields" style="grid-template-columns:1fr 1fr">
+            <label for="s-weight">体重 (kg)<input id="s-weight" type="number" min="30" max="200" value="${weight}" inputmode="numeric"></label>
+            <label for="s-sex">体質の目安<select id="s-sex"><option value="m" ${sex === "m" ? "selected" : ""}>男性型 (r=0.68)</option><option value="f" ${sex === "f" ? "selected" : ""}>女性型 (r=0.55)</option></select></label>
+          </div>
+          <div class="actions"><button class="btn primary">保存</button></div>
+        </form>
+        <div class="panel">
+          <h2>データ</h2>
+          <div class="actions" style="justify-content:flex-start">
+            ${confirmId === "wipe" ? `<span class="meta" style="align-self:center">すべての記録を消しますか?</span><button class="btn danger" id="wipe-yes">すべて削除</button><button class="btn" id="wipe-no">やめる</button>` : `<button class="btn danger" id="wipe">すべての記録を削除</button>`}
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("set-form").onsubmit = e => {
+      e.preventDefault();
+      const w = +document.getElementById("s-weight").value;
+      if (w >= 30 && w <= 200) state.settings.weight = w;
+      state.settings.sex = document.getElementById("s-sex").value;
+      save(); toast("保存しました");
+    };
+    const w = document.getElementById("wipe");
+    if (w) w.onclick = () => { confirmId = "wipe"; render(); };
+    const wy = document.getElementById("wipe-yes");
+    if (wy) {
+      wy.onclick = () => { state = { activeId: null, settings: state.settings, parties: [] }; confirmId = null; save(); view = "now"; render(); toast("すべて削除しました"); };
+      document.getElementById("wipe-no").onclick = () => { confirmId = null; render(); };
+    }
+  }
+
+  let toastTimer;
+  function toast(msg, undo) {
+    const t = document.getElementById("toast");
+    t.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button id="undo">元に戻す</button>` : ""}`;
+    t.hidden = false;
+    if (undo) document.getElementById("undo").onclick = () => { t.hidden = true; undo(); };
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4000);
+  }
+
+  document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => { view = b.dataset.view; confirmId = null; viewingId = null; showCustom = false; render(); });
+  setInterval(() => { if (view === "now" && active() && !showCustom && !confirmId && document.activeElement?.tagName !== "INPUT") render(); }, 60000);
+  render();
+})();
+</script>
