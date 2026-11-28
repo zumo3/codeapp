@@ -23,14 +23,13 @@
 カメラとPWAを使うには **HTTPS** で配信する必要があります。GitHub Pages への自動公開を用意しています（`.github/workflows/pages.yml`）。
 
 1. GitHub のリポジトリ → **Settings → Pages** → 「Build and deployment」の Source を **GitHub Actions** にする
-2. `main`（または作業ブランチ）に push すると、テスト後に自動で公開されます。**Actions** タブの「GitHub Pages に公開」から手動実行もできます
+2. `main` に push すると、テスト後に自動で公開されます（PR ではテストのみ実行）。**Actions** タブの「GitHub Pages に公開」から手動実行もできます
 3. 公開URL（`https://<ユーザー名>.github.io/codeapp/`）をスマホで開き、「ホーム画面に追加」
 4. 「📷 レシートを撮影」をタップ
 
 > **注意**
 > - 非公開（private）リポジトリで Pages を使うには、GitHub の有料プラン（Pro / Team など）が必要です。
 > - 公開されたサイト自体は誰でも開けます。ただし家計簿のデータは各自の端末内にしか保存されないため、他の人に見られることはありません。
-> - `main` 以外のブランチから公開する場合、Settings → Environments → `github-pages` の「Deployment branches」にそのブランチを追加してください。
 
 ローカルで試す場合：
 
