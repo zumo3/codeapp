@@ -1,0 +1,14 @@
+{
+  "name": "レシート家計簿",
+  "short_name": "家計簿",
+  "description": "レシートを撮影して家計簿をつけるアプリ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f2ee",
+  "theme_color": "#2f7d5b",
+  "lang": "ja",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
